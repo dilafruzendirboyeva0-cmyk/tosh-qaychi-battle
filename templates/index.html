@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Agentlar Arenasi - Ultimate Winner Edition</title>
+    <style>
+        body {
+            margin: 0; background: linear-gradient(135deg, #1a0033, #4b0082);
+            font-family: 'Segoe UI', sans-serif; color: white; display: flex; height: 100vh; overflow: hidden;
+        }
+
+        .top-navbar {
+            position: fixed; top: 0; left: 0; right: 0; height: 65px;
+            background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; 
+            justify-content: space-between; padding: 0 25px; z-index: 1000;
+            border-bottom: 2px solid #9400d3;
+        }
+
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content {
+            display: none; position: absolute; background: #222; min-width: 180px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.5); z-index: 1001; border-radius: 8px; overflow: hidden;
+        }
+        .dropdown-content button {
+            color: white; padding: 12px 16px; border: none; background: none;
+            width: 100%; text-align: left; cursor: pointer; font-size: 14px;
+        }
+        .dropdown-content button:hover { background: #9400d3; }
+        .dropdown:hover .dropdown-content { display: block; }
+
+        .mute-btn {
+            background: rgba(148, 0, 211, 0.4); border: 2px solid #ba55d3;
+            color: white; padding: 8px 15px; border-radius: 15px;
+            cursor: pointer; font-weight: bold; transition: 0.3s; margin-right: 15px;
+        }
+        .mute-btn:hover { background: #9400d3; }
+
+        .game-container { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 65px; }
+        .sidebar { width: 260px; background: rgba(0,0,0,0.4); padding: 85px 20px 20px; border-left: 2px solid rgba(255,255,255,0.1); }
+        .arena { display: flex; gap: 25px; margin: 30px 0; min-height: 250px; align-items: center; }
+        
+        .agent-card {
+            background: rgba(255,255,255,0.1); padding: 25px; border-radius: 25px;
+            width: 150px; text-align: center; position: relative; border: 2px solid transparent;
+            transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .out { opacity: 0.15; transform: scale(0.8) grayscale(1); }
+        .is-winner { border-color: gold; box-shadow: 0 0 50px gold, inset 0 0 20px gold; transform: scale(1.15); }
+        .emoji-display { font-size: 75px; margin: 15px 0; min-height: 95px; }
+
+        .btn-ui { background: #9400d3; color: white; border: none; padding: 18px 45px; border-radius: 35px; cursor: pointer; font-weight: bold; font-size: 18px; }
+        
+        #welcome-screen { 
+            position: fixed; inset: 0; background: rgba(10, 0, 20, 0.98); 
+            z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #status { font-size: 30px; font-weight: bold; margin-bottom: 20px; color: #00ffcc; text-shadow: 0 0 15px rgba(0,255,204,0.5); }
+        .crown { position: absolute; top: -60px; left: 50%; transform: translateX(-50%); font-size: 60px; display: none; }
+        
+        #controls { display: flex; gap: 25px; }
+        .control-circle {
+            width: 85px; height: 85px; border-radius: 50%; border: 3px solid #ba55d3;
+            background: rgba(255, 255, 255, 0.1); cursor: pointer; font-size: 40px;
+            display: flex; align-items: center; justify-content: center; transition: 0.3s;
+        }
+        .control-circle:hover:not(:disabled) { transform: scale(1.15); background: rgba(148, 0, 211, 0.4); }
+        .control-circle:disabled { opacity: 0.4; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop src="/static/bg.mp3"></audio>
+    <audio id="spin-sound" src="/static/spin.mp3"></audio>
+    <audio id="win-sound" src="/static/win.mp3"></audio>
+
+    <div id="welcome-screen">
+        <h1 style="font-size: 60px; color: gold; text-shadow: 0 0 20px gold;">AGENTLAR ARENASI</h1>
+        <p style="margin-bottom: 30px; font-size: 20px;">O'yinchi sonini tanlang:</p>
+        <div style="display: flex; gap: 20px;">
+            <button class="btn-ui" onclick="startGame(2)">2 KISHI</button>
+            <button class="btn-ui" onclick="startGame(3)">3 KISHI</button>
+            <button class="btn-ui" onclick="startGame(4)">4 KISHI</button>
+        </div>
+    </div>
+
+    <div class="top-navbar">
+        <div style="display: flex; gap: 20px; align-items: center;">
+            <div style="font-weight: bold; font-size: 22px; color: gold;">🛡️ MEGA BATTLE</div>
+            <div class="dropdown">
+                <button class="btn-ui" style="padding: 8px 15px; font-size: 14px;">⚙️ MENU</button>
+                <div class="dropdown-content">
+                    <button onclick="startGame(2)">2 Kishilik</button>
+                    <button onclick="startGame(3)">3 Kishilik</button>
+                    <button onclick="startGame(4)">4 Kishilik</button>
+                    <hr style="border: 0.5px solid #444; margin: 0;">
+                    <button onclick="location.reload()">🔄 Restart</button>
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center;">
+            <button id="mute-btn" class="mute-btn" onclick="toggleMute()">🔊 Ovoz: Yoqiq</button>
+            <div id="mode-info" style="color: #00ffcc; font-weight: bold;"></div>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div id="status">Tanlang...</div>
+        <div class="arena" id="arena"></div>
+        <div id="controls">
+            <button class="control-circle" id="btn-tosh" onclick="play('tosh')">✊</button>
+            <button class="control-circle" id="btn-qaychi" onclick="play('qaychi')">✌️</button>
+            <button class="control-circle" id="btn-qogoz" onclick="play('qogoz')">✋</button>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <h2 style="text-align: center; color: gold;">🏆 REYTING</h2>
+        <div id="rating-list"></div>
+    </div>
+
+    <script>
+        let pCount = 2;
+        let totalScores = [0, 0, 0, 0];
+        let roundPoints = [0, 0, 0, 0];
+        let activePlayers = [];
+        let isMuted = false;
+        const names = ["Siz (A)", "Bot B", "Bot C", "Bot D"];
+        const moves = ['tosh', 'qaychi', 'qogoz'];
+        const emojis = { tosh: '✊', qaychi: '✌️', qogoz: '✋', load: '🌀' };
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const bg = document.getElementById('bg-music');
+            const spin = document.getElementById('spin-sound');
+            const win = document.getElementById('win-sound');
+            
+            bg.muted = isMuted;
+            spin.muted = isMuted;
+            win.muted = isMuted;
+
+            document.getElementById('mute-btn').innerText = isMuted ? "🔇 Ovoz: O'chiq" : "🔊 Ovoz: Yoqiq";
+        }
+
+        function startGame(n) {
+            pCount = n;
+            activePlayers = Array.from({length: n}, (_, i) => i);
+            roundPoints = [0, 0, 0, 0];
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('mode-info').innerText = n + " KISHILIK REJIM";
+            
+            const bg = document.getElementById('bg-music');
+            bg.volume = 0.3;
+            bg.play().catch(e => console.log("Ovoz ruxsati kutilmoqda..."));
+
+            setup();
+            updateUI();
+        }
+
+        function setup() {
+            const arena = document.getElementById('arena');
+            arena.innerHTML = '';
+            for(let i=0; i<pCount; i++) {
+                arena.innerHTML += `
+                    <div class="agent-card" id="card-${i}">
+                        <div class="crown" id="crown-${i}">👑</div>
+                        <h3>${names[i]}</h3>
+                        <div class="emoji-display" id="emoji-${i}">❓</div>
+                        <div id="round-txt-${i}" style="color:#ff00ff; font-weight:bold;">Raund: 0/3</div>
+                    </div>`;
+            }
+        }
+
+        async function play(uMove) {
+            toggleBtns(false);
+            document.getElementById('spin-sound').play();
+            document.getElementById('status').innerText = "Agentlar tayyorlanmoqda...";
+
+            let spin = setInterval(() => {
+                activePlayers.forEach(idx => {
+                    const el = document.getElementById(`emoji-${idx}`);
+                    el.innerText = emojis.load;
+                    el.style.transform = `rotate(${Date.now() % 360}deg)`;
+                });
+            }, 50);
+
+            await new Promise(r => setTimeout(r, 3000));
+            clearInterval(spin);
+
+            let curMoves = {};
+            activePlayers.forEach(idx => {
+                curMoves[idx] = (idx === 0) ? uMove : moves[Math.floor(Math.random() * 3)];
+                const el = document.getElementById(`emoji-${idx}`);
+                el.innerText = emojis[curMoves[idx]];
+                el.style.transform = "rotate(0deg)";
+            });
+
+            let winners = getWinners(curMoves);
+            await new Promise(r => setTimeout(r, 1500));
+
+            if (winners.length > 0 && winners.length < activePlayers.length) {
+                activePlayers.forEach(idx => {
+                    if (!winners.includes(idx)) document.getElementById(`card-${idx}`).classList.add('out');
+                });
+                activePlayers = winners;
+                document.getElementById('status').innerText = "G'oliblar qoldi!";
+            } else {
+                document.getElementById('status').innerText = "Durang!";
+                activePlayers.forEach(idx => document.getElementById(`card-${idx}`).classList.add('out'));
+                activePlayers = [];
+            }
+
+            if (activePlayers.length === 1) {
+                let winIdx = activePlayers[0];
+                roundPoints[winIdx]++;
+                if (roundPoints[winIdx] === 3) {
+                    totalScores[winIdx]++;
+                    roundPoints = [0, 0, 0, 0];
+                    showWinEffect(winIdx);
+                } else {
+                    document.getElementById('status').innerText = names[winIdx] + " raundni yutdi!";
+                }
+                setTimeout(resetArena, 2500);
+            } else if (activePlayers.length === 0) {
+                setTimeout(resetArena, 2000);
+            } else {
+                if (!activePlayers.includes(0)) {
+                    setTimeout(() => play(moves[Math.floor(Math.random()*3)]), 1500);
+                } else {
+                    toggleBtns(true);
+                }
+            }
+            updateUI();
+        }
+
+        function getWinners(m) {
+            let vals = Object.values(m);
+            const u = [...new Set(vals)];
+            if(u.length !== 2) return []; 
+            let winM = (u.includes('tosh') && u.includes('qaychi')) ? 'tosh' :
+                       (u.includes('qaychi') && u.includes('qogoz')) ? 'qaychi' : 'qogoz';
+            return Object.keys(m).filter(k => m[k] === winM).map(Number);
+        }
+
+        function resetArena() {
+            activePlayers = Array.from({length: pCount}, (_, i) => i);
+            document.querySelectorAll('.agent-card').forEach(c => {
+                c.classList.remove('out', 'is-winner');
+                c.querySelector('.crown').style.display = 'none';
+                c.querySelector('.emoji-display').innerText = '❓';
+            });
+            document.getElementById('status').innerText = "Tanlang...";
+            toggleBtns(true);
+            updateUI();
+        }
+
+        function showWinEffect(idx) {
+            document.getElementById('win-sound').play();
+            const card = document.getElementById(`card-${idx}`);
+            card.classList.add('is-winner');
+            document.getElementById(`crown-${idx}`).style.display = 'block';
+            document.getElementById('status').innerText = names[idx] + " G'OALIB! 🏆";
+        }
+
+        function toggleBtns(s) {
+            document.querySelectorAll('.control-circle').forEach(b => b.disabled = !s);
+        }
+
+        function updateUI() {
+            let list = document.getElementById('rating-list');
+            list.innerHTML = '';
+            for(let i=0; i<pCount; i++) {
+                let txt = document.getElementById(`round-txt-${i}`);
+                if(txt) txt.innerText = `Raund: ${roundPoints[i]}/3`;
+                list.innerHTML += `<p>${names[i]}: <b style="color:gold;">${totalScores[i]} BALL</b></p>`;
+            }
+        }
+    </script>
+</body>
+</html>
